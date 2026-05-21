@@ -1,0 +1,595 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
+<title>Pointer Aliasing Seminar</title>
+
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+<style>
+
+*{
+margin:0;
+padding:0;
+box-sizing:border-box;
+}
+
+body{
+font-family:'Poppins',sans-serif;
+background:linear-gradient(135deg,#dfe5ff,#f7f8ff);
+display:flex;
+justify-content:center;
+align-items:center;
+min-height:100vh;
+overflow:hidden;
+padding:20px;
+color:#111;
+}
+
+/* WINDOW */
+
+.window-shell{
+width:min(1500px,95vw);
+height:min(920px,94vh);
+background:rgba(255,255,255,.75);
+backdrop-filter:blur(20px);
+border-radius:34px;
+overflow:hidden;
+box-shadow:
+0 25px 80px rgba(0,0,0,.12),
+0 8px 30px rgba(0,0,0,.05);
+border:1px solid rgba(255,255,255,.7);
+position:relative;
+}
+
+/* TOPBAR */
+
+.window-topbar{
+height:74px;
+background:rgba(255,255,255,.78);
+display:flex;
+align-items:center;
+justify-content:space-between;
+padding:0 28px;
+border-bottom:1px solid rgba(0,0,0,.06);
+position:relative;
+z-index:10;
+}
+
+.mac-buttons{
+display:flex;
+align-items:center;
+gap:10px;
+}
+
+.mac{
+width:14px;
+height:14px;
+border-radius:50%;
+}
+
+.red{background:#ff5f57;}
+.yellow{background:#febc2e;}
+.green{background:#28c840;}
+
+.window-title{
+position:absolute;
+left:50%;
+transform:translateX(-50%);
+font-size:16px;
+font-weight:700;
+color:#444;
+}
+
+.controls{
+display:flex;
+gap:12px;
+}
+
+.btn{
+border:none;
+padding:12px 20px;
+border-radius:14px;
+font-family:'Poppins',sans-serif;
+font-size:14px;
+font-weight:600;
+cursor:pointer;
+transition:.25s ease;
+}
+
+.btn-dark{
+background:#111;
+color:white;
+}
+
+.btn-light{
+background:white;
+color:#111;
+box-shadow:0 8px 20px rgba(0,0,0,.08);
+}
+
+.btn:hover{
+transform:translateY(-2px);
+}
+
+/* PROGRESS */
+
+.progress{
+position:absolute;
+top:0;
+left:0;
+height:5px;
+width:0%;
+background:linear-gradient(90deg,#7c3aed,#ff4d6d,#00c896,#ffb703);
+animation:progressMove 24s linear infinite;
+z-index:50;
+}
+
+/* SLIDER WRAPPER — clips slides to the shell */
+.slider-wrapper{
+width:100%;
+height:calc(100% - 74px);
+overflow:hidden;
+position:relative;
+}
+
+/* SLIDER — 400% wide so each slide is exactly 25% = 100% of the container */
+.slider{
+display:flex;
+width:400%;
+height:100%;
+animation:slideShow 24s infinite;
+}
+
+/* Each slide is 25% of the 400%-wide slider = 100% of the container */
+.slide{
+width:25%;
+height:100%;
+padding:70px 80px;
+display:flex;
+flex-direction:column;
+justify-content:center;
+position:relative;
+overflow:hidden;
+flex-shrink:0;
+}
+
+/* BACKGROUND GLOW */
+
+.slide::before{
+content:'';
+position:absolute;
+right:-120px;
+top:-120px;
+width:500px;
+height:500px;
+border-radius:50%;
+filter:blur(100px);
+opacity:.35;
+}
+
+.slide1{background:linear-gradient(135deg,#ffffff,#eef2ff);}
+.slide1::before{background:#7c3aed;}
+
+.slide2{background:linear-gradient(135deg,#ffffff,#ffeef3);}
+.slide2::before{background:#ff4d6d;}
+
+.slide3{background:linear-gradient(135deg,#ffffff,#eafff8);}
+.slide3::before{background:#00c896;}
+
+.slide4{background:linear-gradient(135deg,#ffffff,#fff6e8);}
+.slide4::before{background:#ffb703;}
+
+/* CONTENT */
+
+.tag{
+display:inline-flex;
+width:max-content;
+padding:10px 22px;
+border-radius:999px;
+background:#111;
+color:white;
+font-size:18px;
+font-weight:700;
+margin-bottom:28px;
+position:relative;
+z-index:2;
+}
+
+h1{
+font-size:78px;
+font-weight:800;
+line-height:1.05;
+max-width:950px;
+margin-bottom:24px;
+position:relative;
+z-index:2;
+}
+
+.highlight{color:#7c3aed;}
+
+p{
+font-size:31px;
+line-height:1.7;
+max-width:920px;
+font-weight:500;
+color:#333;
+position:relative;
+z-index:2;
+}
+
+/* ROW */
+
+.row{
+display:flex;
+align-items:center;
+gap:28px;
+margin-top:40px;
+width:100%;
+position:relative;
+z-index:2;
+}
+
+/* CARDS */
+
+.box{
+flex:1;
+min-height:220px;
+padding:35px;
+border-radius:30px;
+display:flex;
+flex-direction:column;
+justify-content:center;
+align-items:center;
+text-align:center;
+font-size:26px;
+font-weight:700;
+transition:.3s ease;
+box-shadow:0 18px 40px rgba(0,0,0,.08);
+}
+
+.box:hover{transform:translateY(-6px) scale(1.02);}
+
+.box-purple{background:linear-gradient(135deg,#7c3aed,#9f67ff);color:white;}
+.box-doc{background:linear-gradient(135deg,#ffffff,#f3f1ff);border:2px solid rgba(124,58,237,.15);color:#111;}
+.box-pink{background:linear-gradient(135deg,#ff4d6d,#ff7994);color:white;}
+
+.arrow{
+font-size:58px;
+font-weight:800;
+}
+
+/* CARD */
+
+.card{
+margin-top:40px;
+background:rgba(255,255,255,.75);
+backdrop-filter:blur(14px);
+padding:38px;
+border-radius:32px;
+box-shadow:0 20px 50px rgba(0,0,0,.08);
+max-width:980px;
+position:relative;
+z-index:2;
+}
+
+.big{
+font-size:38px;
+font-weight:700;
+line-height:1.65;
+}
+
+/* POINT */
+
+.point{
+margin-top:28px;
+font-size:32px;
+font-weight:700;
+position:relative;
+z-index:2;
+}
+
+/* CODE */
+
+.code{
+margin-top:34px;
+background:#111827;
+color:white;
+padding:40px;
+border-radius:28px;
+font-size:30px;
+line-height:1.8;
+font-family:monospace;
+max-width:980px;
+box-shadow:0 18px 50px rgba(0,0,0,.15);
+position:relative;
+z-index:2;
+}
+
+/* FOOTER */
+
+.footer{
+position:absolute;
+right:40px;
+bottom:24px;
+font-size:18px;
+font-weight:600;
+opacity:.6;
+}
+
+/* ── SLIDE 4 COMPACT OVERRIDES ──────────────────────────────────────
+   Slide 4 has the most content (tag + h1 + code + card).
+   Everything is scaled down so it all fits without clipping.
+   justify-content: flex-start + padding handles vertical placement.
+──────────────────────────────────────────────────────────────────── */
+
+.slide4{
+justify-content:flex-start;
+padding-top:clamp(24px, 4vh, 52px);
+padding-bottom:clamp(24px, 4vh, 52px);
+gap:0;
+}
+
+.slide4 .tag{
+margin-bottom:clamp(10px, 1.4vh, 20px);
+font-size:15px;
+padding:8px 18px;
+}
+
+.slide4 h1{
+font-size:clamp(32px, 5.2vw, 58px);
+margin-bottom:clamp(8px, 1.2vh, 18px);
+line-height:1.08;
+}
+
+.slide4 .code{
+margin-top:clamp(10px, 1.5vh, 22px);
+padding:clamp(16px, 2.2vh, 28px) clamp(20px, 2.5vw, 32px);
+font-size:clamp(15px, 1.6vw, 22px);
+line-height:1.65;
+border-radius:20px;
+}
+
+.slide4 .card{
+margin-top:clamp(10px, 1.5vh, 22px);
+padding:clamp(16px, 2.2vh, 28px) clamp(20px, 2.5vw, 32px);
+border-radius:22px;
+}
+
+.slide4 .big{
+font-size:clamp(15px, 1.7vw, 26px);
+line-height:1.55;
+}
+
+/*
+  KEY FIX — translations are now percentages of the slider's own width.
+  Slider is 400% of the container.
+  -25% of 400% = -100% of container = exactly one slide.
+*/
+@keyframes slideShow{
+  0%,   20% { transform:translateX(0);    }
+  25%,  45% { transform:translateX(-25%); }
+  50%,  70% { transform:translateX(-50%); }
+  75%,  95% { transform:translateX(-75%); }
+  100%      { transform:translateX(0);    }
+}
+
+@keyframes progressMove{
+  0%   { width:0%;   }
+  100% { width:100%; }
+}
+
+/* RESPONSIVE */
+
+@media(max-width:1000px){
+
+.slide{
+padding:40px 28px;
+}
+
+h1{
+font-size:36px;
+}
+
+p,
+.big,
+.point{
+font-size:18px;
+}
+
+.code{
+font-size:16px;
+padding:24px;
+}
+
+.tag{font-size:14px;}
+
+.row{
+flex-direction:column;
+gap:16px;
+}
+
+.arrow{
+transform:rotate(90deg);
+font-size:36px;
+}
+
+.box{
+width:100%;
+min-height:100px;
+font-size:16px;
+padding:20px;
+}
+
+.card{
+padding:24px;
+}
+
+.big{font-size:18px;}
+
+}
+
+@media(max-width:600px){
+
+h1{font-size:28px;}
+
+.window-title{display:none;}
+
+.controls .btn{
+padding:10px 14px;
+font-size:12px;
+}
+
+}
+
+</style>
+</head>
+
+<body>
+
+<div class="window-shell">
+
+  <div class="progress" id="progress"></div>
+
+  <div class="window-topbar">
+    <div class="mac-buttons">
+      <div class="mac red"></div>
+      <div class="mac yellow"></div>
+      <div class="mac green"></div>
+    </div>
+    <div class="window-title">pointer_aliasing_seminar.html</div>
+    <div class="controls">
+      <button class="btn btn-light" id="prevBtn">← Prev</button>
+      <button class="btn btn-dark"  id="pauseBtn">Pause</button>
+      <button class="btn btn-light" id="nextBtn">Next →</button>
+    </div>
+  </div>
+
+  <!-- NEW: overflow-hidden wrapper so slides never bleed outside the shell -->
+  <div class="slider-wrapper">
+    <div class="slider" id="slider">
+
+      <!-- SLIDE 1 -->
+      <section class="slide slide1">
+        <div class="tag">WHAT</div>
+        <h1>What is <span class="highlight">Pointer Aliasing</span>?</h1>
+        <p>
+          When two pointers store the same memory address,
+          they both access the same data.
+          Changing data through one pointer instantly affects the other.
+        </p>
+        <div class="row">
+          <div class="box box-purple">Slack Link<br><br>pointer_A</div>
+          <div class="arrow">→</div>
+          <div class="box box-doc">Shared Google Doc<br><br>Meeting: 4 PM</div>
+          <div class="arrow">←</div>
+          <div class="box box-pink">Gmail Link<br><br>pointer_B</div>
+        </div>
+        <div class="footer">Slide 1 / 4</div>
+      </section>
+
+      <!-- SLIDE 2 -->
+      <section class="slide slide2">
+        <div class="tag">WHY</div>
+        <h1>Why does the compiler care?</h1>
+        <div class="card">
+          <div class="big">
+            The compiler cannot assume two pointers are different.<br><br>
+            So after every memory write,
+            it reloads values again just to stay safe.
+          </div>
+        </div>
+        <div class="point">More memory loads = More instructions = Slower code</div>
+        <div class="footer">Slide 2 / 4</div>
+      </section>
+
+      <!-- SLIDE 3 -->
+      <section class="slide slide3">
+        <div class="tag">WHERE</div>
+        <h1>Where does this matter?</h1>
+        <div class="row">
+          <div class="box box-purple">Gaming Engines<br><br>Millions of loop executions</div>
+          <div class="box box-doc">Embedded Systems<br><br>Battery &amp; performance critical</div>
+          <div class="box box-pink">Networking<br><br>Packet processing speed</div>
+        </div>
+        <div class="point">Tiny extra instructions become expensive when repeated billions of times.</div>
+        <div class="footer">Slide 3 / 4</div>
+      </section>
+
+      <!-- SLIDE 4 -->
+      <section class="slide slide4">
+        <div class="tag">HOW</div>
+        <h1>How do we reduce aliasing problems?</h1>
+        <div class="code">
+int step = state-&gt;step;<br><br>
+timer1 += step;<br>
+timer2 += step;
+        </div>
+        <div class="card">
+          <div class="big">
+            Copy pointer values into local variables.<br><br>
+            The compiler trusts local variables more because
+            external pointers cannot directly modify them.
+          </div>
+        </div>
+        <div class="footer">Slide 4 / 4</div>
+      </section>
+
+    </div><!-- /.slider -->
+  </div><!-- /.slider-wrapper -->
+
+</div><!-- /.window-shell -->
+
+<script>
+
+const slider   = document.getElementById('slider');
+const pauseBtn = document.getElementById('pauseBtn');
+const progress = document.getElementById('progress');
+
+const TOTAL = 4;
+let paused       = false;
+let currentSlide = 0;
+
+/* Each slide is 25% of the slider (which is 400% of the container),
+   so -25% per slide keeps alignment exact on every screen size. */
+function updateSlide(){
+  slider.style.transform = `translateX(-${currentSlide * 25}%)`;
+}
+
+document.getElementById('nextBtn').addEventListener('click', () => {
+  pauseAnim();
+  currentSlide = (currentSlide + 1) % TOTAL;
+  updateSlide();
+});
+
+document.getElementById('prevBtn').addEventListener('click', () => {
+  pauseAnim();
+  currentSlide = (currentSlide - 1 + TOTAL) % TOTAL;
+  updateSlide();
+});
+
+pauseBtn.addEventListener('click', () => {
+  paused = !paused;
+  if(paused){
+    slider.style.animationPlayState   = 'paused';
+    progress.style.animationPlayState = 'paused';
+    pauseBtn.innerText = 'Resume';
+  } else {
+    slider.style.animationPlayState   = 'running';
+    progress.style.animationPlayState = 'running';
+    pauseBtn.innerText = 'Pause';
+  }
+});
+
+function pauseAnim(){
+  paused = true;
+  slider.style.animation   = 'none';
+  progress.style.animation = 'none';
+  pauseBtn.innerText = 'Resume';
+}
+
+</script>
+</body>
+</html>
